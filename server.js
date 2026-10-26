@@ -13,7 +13,7 @@ app.use(express.static(path.join(__dirname, 'public')));
 const db = mysql.createConnection({
     host: 'localhost',
     user: 'root',
-    password: 'Qwerty1234!', // ⚠️ Enter your personal local desktop root password here
+    password: '', // ⚠️ Enter your personal local desktop root password here
     database: 'college_bus_db'
 });
 
