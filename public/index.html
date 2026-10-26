@@ -1,0 +1,171 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sahyadri College Bus Fleet Core Portal</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-slate-50 text-slate-800 font-sans antialiased">
+
+    <div id="login-container" class="min-h-screen flex items-center justify-center bg-slate-900 px-4">
+        <div class="bg-white p-8 rounded-xl shadow-2xl w-full max-w-md border border-slate-100">
+            <h2 class="text-3xl font-extrabold text-center text-slate-900 mb-1">Sahyadri College</h2>
+            <p class="text-xs text-center text-indigo-500 uppercase font-bold tracking-wider mb-8">Bus Transport Network Portal</p>
+            
+            <form id="login-form" class="space-y-5">
+                <div>
+                    <label class="block text-xs font-bold uppercase tracking-wide text-slate-600 mb-1">Select Identity Role Access</label>
+                    <select id="login-role" class="w-full rounded-lg border border-slate-200 bg-slate-50 p-3 text-sm focus:ring-2 focus:ring-indigo-500 focus:outline-none">
+                        <option value="student">Student Account</option>
+                        <option value="driver">Commercial Driver Account</option>
+                        <option value="admin">System Fleet Administrator</option>
+                    </select>
+                </div>
+                <div>
+                    <label class="block text-xs font-bold uppercase tracking-wide text-slate-600 mb-1">System Identification Key (ID / USN)</label>
+                    <input type="text" id="login-username" required placeholder="e.g., 4SF25C1409 or admin" class="w-full rounded-lg border border-slate-200 p-3 text-sm focus:ring-2 focus:ring-indigo-500 focus:outline-none">
+                </div>
+                <div>
+                    <label class="block text-xs font-bold uppercase tracking-wide text-slate-600 mb-1">Password</label>
+                    <input type="password" id="login-password" required placeholder="••••••••" class="w-full rounded-lg border border-slate-200 p-3 text-sm focus:ring-2 focus:ring-indigo-500 focus:outline-none">
+                </div>
+                <button type="submit" class="w-full bg-indigo-600 text-white p-3 rounded-lg font-bold text-sm hover:bg-indigo-700 transition shadow-lg shadow-indigo-200">Authenticate Session</button>
+            </form>
+        </div>
+    </div>
+
+    <div id="dashboard-container" class="hidden min-h-screen flex flex-col md:flex-row">
+        
+        <aside class="w-full md:w-64 bg-slate-900 text-white flex flex-col border-r border-slate-800">
+            <div class="p-6 text-xl font-black bg-slate-950 text-indigo-400 tracking-wide border-b border-slate-800">
+                🚌 FLEET DASHBOARD
+            </div>
+            <div class="p-5 bg-slate-800/40 text-xs text-slate-400 border-b border-slate-800/60">
+                User: <span id="nav-user-display" class="font-bold text-white block truncate text-sm mt-1">Guest User</span>
+                Access Level: <span id="nav-role-display" class="capitalize font-mono text-indigo-400">None</span>
+            </div>
+            <nav class="flex-1 p-4">
+                <button onclick="logout()" class="w-full text-center bg-rose-600/10 hover:bg-rose-600 text-rose-400 hover:text-white border border-rose-500/20 p-2.5 rounded-lg transition text-xs font-bold uppercase tracking-wider mt-12">Terminate Session</button>
+            </nav>
+        </aside>
+
+        <main class="flex-1 p-6 md:p-10 overflow-y-auto">
+            
+            <div id="view-admin" class="hidden space-y-8">
+                <div class="border-b pb-4"><h1 class="text-3xl font-black tracking-tight text-slate-900">Administrator Command Center</h1></div>
+                
+                <div class="grid grid-cols-1 lg:grid-cols-2 gap-8">
+                    <div class="bg-white p-6 rounded-xl shadow-sm border border-slate-100">
+                        <h3 class="text-base font-bold mb-4 text-indigo-600 uppercase tracking-wide border-b border-slate-100 pb-3">Enroll New Student Entity</h3>
+                        <form id="form-add-student" class="space-y-4 grid grid-cols-2 gap-3">
+                            <div class="col-span-2"><input type="text" id="std-id" placeholder="Student ID (USN)" required class="w-full border border-slate-200 p-2.5 text-sm rounded-md bg-slate-50 focus:bg-white focus:outline-none"></div>
+                            <div class="col-span-2"><input type="text" id="std-name" placeholder="Student Full Name" required class="w-full border border-slate-200 p-2.5 text-sm rounded-md bg-slate-50 focus:bg-white focus:outline-none"></div>
+                            <div><input type="text" id="std-dept" placeholder="Department (e.g. AI&ML)" required class="w-full border border-slate-200 p-2.5 text-sm rounded-md bg-slate-50 focus:bg-white focus:outline-none"></div>
+                            <div><input type="number" id="std-year" placeholder="Academic Year (e.g. 2)" required class="w-full border border-slate-200 p-2.5 text-sm rounded-md bg-slate-50 focus:bg-white focus:outline-none"></div>
+                            <div class="col-span-2"><input type="text" id="std-phone" placeholder="Telephone Contact String" required class="w-full border border-slate-200 p-2.5 text-sm rounded-md bg-slate-50 focus:bg-white focus:outline-none"></div>
+                            <div class="col-span-2"><input type="password" id="std-pass" placeholder="Password Set Override" class="w-full border border-slate-200 p-2.5 text-sm rounded-md bg-slate-50 focus:bg-white focus:outline-none"></div>
+                            <button type="submit" class="bg-indigo-600 text-white p-2.5 rounded-md text-sm font-bold hover:bg-indigo-700 transition col-span-2 shadow-sm">Save Student Base Record</button>
+                        </form>
+                    </div>
+
+                    <div class="bg-white p-6 rounded-xl shadow-sm border border-slate-100 flex flex-col justify-between">
+                        <div>
+                            <h3 class="text-base font-bold mb-2 text-amber-600 uppercase tracking-wide border-b border-slate-100 pb-3">Reassign Student Vehicle / Driver Matrix</h3>
+                            <p class="text-xs text-slate-400 mb-6 leading-relaxed">Updating a student's assigned bus dynamically recomputes their operational transit mapping context to the associated route and driver entities.</p>
+                            <form id="form-assign-bus" class="space-y-4">
+                                <div>
+                                    <label class="block text-xs font-bold text-slate-500 uppercase tracking-wide mb-1">Target Passenger</label>
+                                    <select id="assign-student-select" required class="w-full border border-slate-200 p-2.5 text-sm bg-slate-50 rounded-md focus:outline-none focus:bg-white"></select>
+                                </div>
+                                <div>
+                                    <label class="block text-xs font-bold text-slate-500 uppercase tracking-wide mb-1">Target Fleet Bus Asset</label>
+                                    <select id="assign-bus-select" required class="w-full border border-slate-200 p-2.5 text-sm bg-slate-50 rounded-md focus:outline-none focus:bg-white"></select>
+                                </div>
+                                <button type="submit" class="w-full bg-amber-500 text-white p-2.5 rounded-md text-sm font-bold hover:bg-amber-600 transition shadow-sm mt-2">Commit Allocation Remap</button>
+                            </form>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="bg-white rounded-xl shadow-sm border border-slate-100 overflow-hidden">
+                    <div class="p-5 border-b border-slate-100 bg-slate-50/60"><h3 class="text-sm font-bold text-slate-800 uppercase tracking-wide">Active Network Registrations Logs</h3></div>
+                    <div class="overflow-x-auto">
+                        <table class="w-full text-left border-collapse">
+                            <thead>
+                                <tr class="bg-slate-100/70 text-slate-500 text-xs uppercase font-extrabold tracking-wider border-b border-slate-200/60">
+                                    <th class="p-4 pl-6">Registration ID</th>
+                                    <th class="p-4">Passenger Profile</th>
+                                    <th class="p-4 pr-6">Assigned Vehicle Mapping</th>
+                                </tr>
+                            </thead>
+                            <tbody id="table-admin-registrations" class="divide-y divide-slate-100 text-sm text-slate-600"></tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+
+            <div id="view-student" class="hidden space-y-8">
+                <div class="border-b pb-4"><h1 class="text-3xl font-black tracking-tight text-slate-900">Student Transport Workspace</h1></div>
+                
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+                    <div class="bg-white p-6 rounded-xl shadow-sm border border-l-4 border-l-indigo-500">
+                        <h4 class="text-xs uppercase font-bold text-slate-400 tracking-wider mb-2">Student Identity Identity</h4>
+                        <p id="st-card-name" class="text-xl font-bold text-slate-800">-</p>
+                        <p id="st-card-meta" class="text-xs text-slate-400 mt-1.5 font-mono">-</p>
+                        <p id="st-card-phone" class="text-xs text-slate-400 font-mono">-</p>
+                    </div>
+                    <div class="bg-white p-6 rounded-xl shadow-sm border border-l-4 border-l-emerald-500">
+                        <h4 class="text-xs uppercase font-bold text-slate-400 tracking-wider mb-2">Assigned Transit Asset</h4>
+                        <p id="st-card-bus" class="text-xl font-bold text-slate-800">Unallocated Profile</p>
+                        <p id="st-card-driver" class="text-xs text-slate-500 mt-2 font-medium">Driver Contact: -</p>
+                    </div>
+                    <div class="bg-white p-6 rounded-xl shadow-sm border border-l-4 border-l-amber-500">
+                        <h4 class="text-xs uppercase font-bold text-slate-400 tracking-wider mb-2">Assigned Route Log</h4>
+                        <p id="st-card-route" class="text-xl font-bold text-slate-800">No Target Route Schedule</p>
+                        <p id="st-card-endpoints" class="text-xs text-slate-400 mt-2 font-mono">-</p>
+                    </div>
+                </div>
+
+                <div class="bg-white p-6 rounded-xl shadow-sm border border-slate-100 max-w-xl">
+                    <h3 class="text-base font-bold mb-1 text-slate-800 uppercase tracking-wide">Register / Update Fleet Routing</h3>
+                    <p class="text-xs text-slate-400 mb-4 leading-relaxed">Select from the active bus profiles below to dynamically update your transportation registration assignment.</p>
+                    <form id="form-student-register" class="flex flex-col sm:flex-row gap-3">
+                        <select id="student-bus-dropdown" class="flex-1 border border-slate-200 p-2.5 text-sm bg-slate-50 rounded-md focus:outline-none" required></select>
+                        <button type="submit" class="bg-emerald-600 text-white px-5 py-2.5 rounded-md text-sm font-bold hover:bg-emerald-700 transition shadow-sm">Save Selection Choice</button>
+                    </form>
+                </div>
+            </div>
+
+            <div id="view-driver" class="hidden space-y-6">
+                <div class="border-b pb-4"><h1 class="text-3xl font-black tracking-tight text-slate-900">Commercial Roster Manifest</h1></div>
+                <div class="bg-slate-900 text-white p-6 rounded-xl shadow-md border border-slate-800">
+                    <h2 id="dr-welcome" class="text-2xl font-black tracking-tight">-</h2>
+                    <p id="dr-license" class="text-xs text-indigo-400 font-mono tracking-wider uppercase mt-1">-</p>
+                </div>
+
+                <div class="bg-white rounded-xl shadow-sm border border-slate-100 overflow-hidden">
+                    <div class="p-5 border-b border-slate-100 bg-slate-50/60"><h3 class="text-sm font-bold text-slate-800 uppercase tracking-wide">Passenger Loadout Manifest</h3></div>
+                    <div class="overflow-x-auto">
+                        <table class="w-full text-left border-collapse">
+                            <thead>
+                                <tr class="bg-slate-100/70 text-slate-500 text-xs uppercase font-extrabold tracking-wider border-b border-slate-200/60">
+                                    <th class="p-4 pl-6">USN Identifier</th>
+                                    <th class="p-4">Student Name</th>
+                                    <th class="p-4">Department</th>
+                                    <th class="p-4 text-center">Academic Year</th>
+                                    <th class="p-4 pr-6">Contact Number</th>
+                                </tr>
+                            </thead>
+                            <tbody id="table-driver-manifest" class="divide-y divide-slate-100 text-sm text-slate-600"></tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+
+        </main>
+    </div>
+
+    <script src="app.js"></script>
+</body>
+</html>
