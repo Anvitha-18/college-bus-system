@@ -1,3 +1,4 @@
+require('dotenv').config();
 const express = require('express');
 const mysql = require('mysql2');
 const bodyParser = require('body-parser');
@@ -13,7 +14,7 @@ app.use(express.static(path.join(__dirname, 'public')));
 const db = mysql.createConnection({
     host: 'localhost',
     user: 'root',
-    password: '', // ⚠️ Enter your personal local desktop root password here
+    password: process.env.DB_PASSWORD, // ⚠️ Enter your personal local desktop root password here
     database: 'college_bus_db'
 });
 

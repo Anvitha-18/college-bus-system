@@ -171,13 +171,19 @@ document.getElementById('form-student-register').addEventListener('submit', asyn
         studentId: sessionUser.id,
         busId: document.getElementById('student-bus-dropdown').value
     };
-    await fetch('/api/admin/assign', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(payload)
-    });
-    alert("Success: Selection modified inside system logs!");
+    const response = await fetch('/api/admin/assign', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(payload)
+});
+
+const result = await response.json();
+
+alert(result.message);
+
+if (result.status === 'success') {
     fetchStudentWorkspaceLogs();
+}
 });
 
 // =================*** DRIVER ENGINE OPERATIONS HANDLERS ***=================
