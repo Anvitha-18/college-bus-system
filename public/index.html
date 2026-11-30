@@ -86,7 +86,136 @@
                             </form>
                         </div>
                     </div>
+                    <div class="bg-white p-6 rounded-xl shadow-sm border border-slate-100">
+
+                    <h3 class="text-base font-bold mb-4 text-emerald-600 uppercase tracking-wide border-b pb-3">
+                        Register New Driver
+                    </h3>
+
+                    <form id="form-add-driver"
+                        class="space-y-4 grid grid-cols-2 gap-3">
+
+                        <input type="text"
+                            id="dr-id"
+                            placeholder="Driver ID"
+                            required
+                            class="w-full border p-2.5 text-sm rounded-md col-span-2">
+
+                        <input type="text"
+                            id="dr-name"
+                            placeholder="Driver Full Name"
+                            required
+                            class="w-full border p-2.5 text-sm rounded-md col-span-2">
+
+                        <input type="text"
+                            id="dr-license-input"
+                            placeholder="License Number"
+                            required
+                            class="w-full border p-2.5 text-sm rounded-md col-span-2">
+
+                        <input type="text"
+                            id="dr-phone"
+                            placeholder="Phone Number"
+                            required
+                            class="w-full border p-2.5 text-sm rounded-md col-span-2">
+
+                        <input type="password"
+                            id="dr-pass"
+                            placeholder="Password"
+                            required
+                            class="w-full border p-2.5 text-sm rounded-md col-span-2">
+
+                        <select id="dr-bus-select"
+                                required
+                                class="w-full border p-2.5 text-sm rounded-md col-span-2">
+                        </select>
+
+                        <button type="submit"
+                                class="bg-emerald-600 text-white p-2.5 rounded-md text-sm font-bold col-span-2">
+                            Register Driver
+                        </button>
+
+                    </form>
+
                 </div>
+                <!-- ADD NEW BUS SECTION -->
+            <div class="bg-white p-6 rounded-xl shadow-sm border border-slate-100">
+
+                <h3 class="text-base font-bold mb-4 text-blue-600 uppercase tracking-wide border-b border-slate-100 pb-3">
+                    Add New Bus
+                </h3>
+
+                <form id="form-add-bus" class="space-y-4">
+
+                    <div>
+                        <label class="block text-xs font-bold text-slate-500 mb-1">
+                            Bus ID
+                        </label>
+
+                        <input
+                            type="text"
+                            id="bus-id"
+                            placeholder="e.g. B03"
+                            required
+                            class="w-full border border-slate-200 p-2.5 text-sm rounded-md"
+                        >
+                    </div>
+
+                    <div>
+                        <label class="block text-xs font-bold text-slate-500 mb-1">
+                            Bus Registration Number
+                        </label>
+
+                        <input
+                            type="text"
+                            id="bus-no"
+                            placeholder="e.g. KA-19-F-3333"
+                            required
+                            class="w-full border border-slate-200 p-2.5 text-sm rounded-md"
+                        >
+                    </div>
+
+                    <div>
+                        <label class="block text-xs font-bold text-slate-500 mb-1">
+                            Seating Capacity
+                        </label>
+
+                        <input
+                            type="number"
+                            id="bus-capacity"
+                            placeholder="e.g. 40"
+                            min="1"
+                            required
+                            class="w-full border border-slate-200 p-2.5 text-sm rounded-md"
+                        >
+                    </div>
+
+                    <div>
+                        <label class="block text-xs font-bold text-slate-500 mb-1">
+                            Select Route
+                        </label>
+
+                        <select
+                            id="bus-route-select"
+                            required
+                            class="w-full border border-slate-200 p-2.5 text-sm rounded-md"
+                        >
+                            <option value="">Select a Route</option>
+                        </select>
+                    </div>
+
+                    <button
+                        type="submit"
+                        class="w-full bg-blue-600 text-white p-2.5 rounded-md text-sm font-bold hover:bg-blue-700 transition"
+                    >
+                        Add Bus
+                    </button>
+
+                </form>
+
+            </div>
+            <!-- END ADD NEW BUS SECTION -->
+            </div>
 
                 <div class="bg-white rounded-xl shadow-sm border border-slate-100 overflow-hidden">
                     <div class="p-5 border-b border-slate-100 bg-slate-50/60"><h3 class="text-sm font-bold text-slate-800 uppercase tracking-wide">Active Network Registrations Logs</h3></div>
@@ -103,8 +232,111 @@
                         </table>
                     </div>
                 </div>
-            </div>
+            
+            <!-- DATABASE MANAGEMENT SECTION -->
+            <div class="mt-10 space-y-8">
 
+                <div class="border-b pb-4">
+                    <h2 class="text-2xl font-black text-slate-900">
+                        Database Management
+                    </h2>
+                    <p class="text-sm text-slate-500 mt-1">
+                        View and manage students, drivers, buses and routes.
+                    </p>
+                </div>
+
+                <!-- STUDENTS TABLE -->
+                <div class="bg-white rounded-xl shadow-sm border overflow-hidden">
+                    <div class="p-5 border-b">
+                        <h3 class="font-bold text-indigo-600 uppercase text-sm">
+                            Student Records
+                        </h3>
+                    </div>
+                    <div class="overflow-x-auto">
+                        <table class="w-full text-left">
+                            <thead class="bg-slate-100 text-xs uppercase text-slate-500">
+                                <tr>
+                                    <th class="p-4">Student ID</th>
+                                    <th class="p-4">Name</th>
+                                    <th class="p-4">Department</th>
+                                    <th class="p-4">Action</th>
+                                </tr>
+                            </thead>
+                            <tbody id="table-manage-students" class="divide-y text-sm"></tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <!-- DRIVERS TABLE -->
+                <div class="bg-white rounded-xl shadow-sm border overflow-hidden">
+                    <div class="p-5 border-b">
+                        <h3 class="font-bold text-emerald-600 uppercase text-sm">
+                            Driver Records
+                        </h3>
+                    </div>
+                    <div class="overflow-x-auto">
+                        <table class="w-full text-left">
+                            <thead class="bg-slate-100 text-xs uppercase text-slate-500">
+                                <tr>
+                                    <th class="p-4">Driver ID</th>
+                                    <th class="p-4">Name</th>
+                                    <th class="p-4">License Number</th>
+                                    <th class="p-4">Action</th>
+                                </tr>
+                            </thead>
+                            <tbody id="table-manage-drivers" class="divide-y text-sm"></tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <!-- BUSES TABLE -->
+                <div class="bg-white rounded-xl shadow-sm border overflow-hidden">
+                    <div class="p-5 border-b">
+                        <h3 class="font-bold text-blue-600 uppercase text-sm">
+                            Bus Records
+                        </h3>
+                    </div>
+                    <div class="overflow-x-auto">
+                        <table class="w-full text-left">
+                            <thead class="bg-slate-100 text-xs uppercase text-slate-500">
+                                <tr>
+                                    <th class="p-4">Bus ID</th>
+                                    <th class="p-4">Bus Number</th>
+                                    <th class="p-4">Capacity</th>
+                                    <th class="p-4">Action</th>
+                                </tr>
+                            </thead>
+                            <tbody id="table-manage-buses" class="divide-y text-sm"></tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <!-- ROUTES TABLE -->
+                <div class="bg-white rounded-xl shadow-sm border overflow-hidden">
+                    <div class="p-5 border-b">
+                        <h3 class="font-bold text-amber-600 uppercase text-sm">
+                            Route Records
+                        </h3>
+                    </div>
+                    <div class="overflow-x-auto">
+                        <table class="w-full text-left">
+                            <thead class="bg-slate-100 text-xs uppercase text-slate-500">
+                                <tr>
+                                    <th class="p-4">Route ID</th>
+                                    <th class="p-4">Route Name</th>
+                                    <th class="p-4">Start Point</th>
+                                    <th class="p-4">End Point</th>
+                                    <th class="p-4">Action</th>
+                                </tr>
+                            </thead>
+                            <tbody id="table-manage-routes" class="divide-y text-sm"></tbody>
+                        </table>
+                    </div>
+                </div>
+
+            </div>
+            </div>
+            <!-- END DATABASE MANAGEMENT SECTION -->
             <div id="view-student" class="hidden space-y-8">
                 <div class="border-b pb-4"><h1 class="text-3xl font-black tracking-tight text-slate-900">Student Transport Workspace</h1></div>
                 
@@ -127,21 +359,21 @@
                     </div>
                 </div>
 
-                <div class="bg-white p-6 rounded-xl shadow-sm border border-slate-100 max-w-xl">
+                <!-- <div class="bg-white p-6 rounded-xl shadow-sm border border-slate-100 max-w-xl">
                     <h3 class="text-base font-bold mb-1 text-slate-800 uppercase tracking-wide">Register / Update Fleet Routing</h3>
                     <p class="text-xs text-slate-400 mb-4 leading-relaxed">Select from the active bus profiles below to dynamically update your transportation registration assignment.</p>
-                    <form id="form-student-register" class="flex flex-col sm:flex-row gap-3">
-                        <select id="student-bus-dropdown" class="flex-1 border border-slate-200 p-2.5 text-sm bg-slate-50 rounded-md focus:outline-none" required></select>
+                    <form id="form-student-register" class="flex flex-col sm:flex-row gap-3"> -->
+                        <!-- <select id="student-bus-dropdown" class="flex-1 border border-slate-200 p-2.5 text-sm bg-slate-50 rounded-md focus:outline-none" required></select>
                         <button type="submit" class="bg-emerald-600 text-white px-5 py-2.5 rounded-md text-sm font-bold hover:bg-emerald-700 transition shadow-sm">Save Selection Choice</button>
-                    </form>
-                </div>
+                    </form> -->
+                <!-- </div>  -->
             </div>
 
             <div id="view-driver" class="hidden space-y-6">
-                <div class="border-b pb-4"><h1 class="text-3xl font-black tracking-tight text-slate-900">Commercial Roster Manifest</h1></div>
+                <div class="border-b pb-4"><h1 class="text-3xl font-black tracking-tight text-slate-900">Driver Dasboard</h1></div>
                 <div class="bg-slate-900 text-white p-6 rounded-xl shadow-md border border-slate-800">
                     <h2 id="dr-welcome" class="text-2xl font-black tracking-tight">-</h2>
-                    <p id="dr-license" class="text-xs text-indigo-400 font-mono tracking-wider uppercase mt-1">-</p>
+                    <p id="dr-license-display" class="text-xs text-indigo-400 font-mono tracking-wider uppercase mt-1">-</p>
                 </div>
 
                 <div class="bg-white rounded-xl shadow-sm border border-slate-100 overflow-hidden">

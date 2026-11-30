@@ -72,6 +72,74 @@ async function fetchAdminWorkspaceLogs() {
     const res = await fetch('/api/admin/summary');
     const logs = await res.json();
 
+    // DISPLAY STUDENT RECORDS
+    document.getElementById('table-manage-students').innerHTML =
+        logs.students.map(s => `
+            <tr>
+                <td class="p-4 font-mono">${s.STUDENT_ID}</td>
+                <td class="p-4 font-semibold">${s.STUDENT_NAME}</td>
+                <td class="p-4">${s.DEPT}</td>
+                <td class="p-4">
+                    <button onclick="deleteRecord('students', '${s.STUDENT_ID}')"
+                        class="bg-rose-600 text-white px-3 py-1.5 rounded text-xs font-bold hover:bg-rose-700">
+                        Delete
+                    </button>
+                </td>
+            </tr>
+        `).join('') || '<tr><td colspan="4" class="p-4 text-center">No students found.</td></tr>';
+
+
+    // DISPLAY DRIVER RECORDS
+    document.getElementById('table-manage-drivers').innerHTML =
+        logs.drivers.map(d => `
+            <tr>
+                <td class="p-4 font-mono">${d.DRIVER_ID}</td>
+                <td class="p-4 font-semibold">${d.NAME}</td>
+                <td class="p-4">${d.LICENSE_NO}</td>
+                <td class="p-4">
+                    <button onclick="deleteRecord('drivers', '${d.DRIVER_ID}')"
+                        class="bg-rose-600 text-white px-3 py-1.5 rounded text-xs font-bold hover:bg-rose-700">
+                        Delete
+                    </button>
+                </td>
+            </tr>
+        `).join('') || '<tr><td colspan="4" class="p-4 text-center">No drivers found.</td></tr>';
+
+
+    // DISPLAY BUS RECORDS
+    document.getElementById('table-manage-buses').innerHTML =
+        logs.buses.map(b => `
+            <tr>
+                <td class="p-4 font-mono">${b.BUS_ID}</td>
+                <td class="p-4 font-semibold">${b.BUS_NO}</td>
+                <td class="p-4">${b.CAPACITY}</td>
+                <td class="p-4">
+                    <button onclick="deleteRecord('buses', '${b.BUS_ID}')"
+                        class="bg-rose-600 text-white px-3 py-1.5 rounded text-xs font-bold hover:bg-rose-700">
+                        Delete
+                    </button>
+                </td>
+            </tr>
+        `).join('') || '<tr><td colspan="4" class="p-4 text-center">No buses found.</td></tr>';
+
+
+    // DISPLAY ROUTE RECORDS
+    document.getElementById('table-manage-routes').innerHTML =
+        logs.routes.map(r => `
+            <tr>
+                <td class="p-4 font-mono">${r.ROUTE_ID}</td>
+                <td class="p-4 font-semibold">${r.ROUTE_NAME}</td>
+                <td class="p-4">${r.START_POINT}</td>
+                <td class="p-4">${r.END_POINT}</td>
+                <td class="p-4">
+                    <button onclick="deleteRecord('routes', '${r.ROUTE_ID}')"
+                        class="bg-rose-600 text-white px-3 py-1.5 rounded text-xs font-bold hover:bg-rose-700">
+                        Delete
+                    </button>
+                </td>
+            </tr>
+        `).join('') || '<tr><td colspan="5" class="p-4 text-center">No routes found.</td></tr>';
+
     // Populate student selector option elements
     document.getElementById('assign-student-select').innerHTML = logs.students.map(s => 
         `<option value="${s.STUDENT_ID}">${s.STUDENT_NAME} [ID: ${s.STUDENT_ID}]</option>`
@@ -95,6 +163,56 @@ async function fetchAdminWorkspaceLogs() {
             </tr>
         `).join('');
     }
+
+    // Populate available buses for new driver registration
+    // Populate routes for Add New Bus form
+
+const routeSelect = document.getElementById('bus-route-select');
+
+routeSelect.innerHTML =
+    '<option value="">Select a Route</option>' +
+    logs.routes.map(route => `
+        <option value="${route.ROUTE_ID}">
+            ${route.ROUTE_NAME}
+        </option>
+    `).join('');
+
+
+// Populate available buses for new driver registration
+
+    const availableBuses = logs.buses.filter(b => !b.DRIVER_ID);
+    const driverBusSelect = document.getElementById('dr-bus-select');
+    if (availableBuses.length === 0) {
+        driverBusSelect.innerHTML =
+            '<option value="">No unassigned buses available</option>';
+        driverBusSelect.disabled = true;
+    } else {
+        driverBusSelect.disabled = false;
+        driverBusSelect.innerHTML =
+            '<option value="">Select a Bus</option>' +
+            availableBuses.map(b => `
+                <option value="${b.BUS_ID}">
+                    ${b.BUS_NO}
+                </option>
+            `).join('');
+    }
+    // const availableBuses = logs.buses.filter(b => !b.DRIVER_ID);
+
+    // const busSelect = document.getElementById('dr-bus-select');
+
+    // if (availableBuses.length === 0) {
+    //     busSelect.innerHTML =
+    //         '<option value="">No unassigned buses available</option>';
+    //     busSelect.disabled = true;
+    // } else {
+    //     busSelect.disabled = false;
+
+    //     busSelect.innerHTML =
+    //         '<option value="">Select a Bus</option>' +
+    //         availableBuses.map(b =>
+    //             `<option value="${b.BUS_ID}">${b.BUS_NO}</option>`
+    //         ).join('');
+    // }
 }
 
 document.getElementById('form-add-student').addEventListener('submit', async (e) => {
@@ -158,27 +276,27 @@ async function fetchStudentWorkspaceLogs() {
         document.getElementById('st-card-endpoints').innerText = "Make selections via lower options console drop blocks.";
     }
 
-    const resBuses = await fetch('/api/buses');
-    const buses = await resBuses.json();
-    document.getElementById('student-bus-dropdown').innerHTML = buses.map(b => 
-        `<option value="${b.BUS_ID}" ${student.BUS_ID === b.BUS_ID ? 'selected' : ''}>${b.BUS_NO} [Route: ${b.ROUTE_NAME} (Cap: ${b.CAPACITY})]</option>`
-    ).join('');
+    // const resBuses = await fetch('/api/buses');
+    // const buses = await resBuses.json();
+    // document.getElementById('student-bus-dropdown').innerHTML = buses.map(b => 
+    //     `<option value="${b.BUS_ID}" ${student.BUS_ID === b.BUS_ID ? 'selected' : ''}>${b.BUS_NO} [Route: ${b.ROUTE_NAME} (Cap: ${b.CAPACITY})]</option>`
+    // ).join('');
 }
 
-document.getElementById('form-student-register').addEventListener('submit', async (e) => {
-    e.preventDefault();
-    const payload = {
-        studentId: sessionUser.id,
-        busId: document.getElementById('student-bus-dropdown').value
-    };
-    await fetch('/api/admin/assign', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(payload)
-    });
-    alert("Success: Selection modified inside system logs!");
-    fetchStudentWorkspaceLogs();
-});
+// document.getElementById('form-student-register').addEventListener('submit', async (e) => {
+//     e.preventDefault();
+//     const payload = {
+//         studentId: sessionUser.id,
+//         busId: document.getElementById('student-bus-dropdown').value
+//     };
+//     await fetch('/api/admin/assign', {
+//         method: 'POST',
+//         headers: { 'Content-Type': 'application/json' },
+//         body: JSON.stringify(payload)
+//     });
+//     alert("Success: Selection modified inside system logs!");
+//     fetchStudentWorkspaceLogs();
+// });
 
 // =================*** DRIVER ENGINE OPERATIONS HANDLERS ***=================
 async function fetchDriverWorkspaceLogs() {
@@ -186,7 +304,7 @@ async function fetchDriverWorkspaceLogs() {
     const driverData = await res.json();
 
     document.getElementById('dr-welcome').innerText = `Operator Control: ${driverData.profile.NAME}`;
-    document.getElementById('dr-license').innerText = `License Reference String: ${driverData.profile.LICENSE_NO} | Contact: ${driverData.profile.PHONE}`;
+    document.getElementById('dr-license-display').innerText = `License Reference String: ${driverData.profile.LICENSE_NO} | Contact: ${driverData.profile.PHONE}`;
 
     const tbody = document.getElementById('table-driver-manifest');
     if (driverData.passengers.length === 0) {
@@ -201,5 +319,137 @@ async function fetchDriverWorkspaceLogs() {
                 <td class="p-4 pr-6 font-mono text-xs">${p.PHONE}</td>
             </tr>
         `).join('');
+    }
+}
+// Register New Driver
+
+document.getElementById('form-add-driver')
+    .addEventListener('submit', async (e) => {
+
+        e.preventDefault();
+
+        const payload = {
+
+            id: document.getElementById('dr-id').value,
+            name: document.getElementById('dr-name').value,
+            licenseNo: document.getElementById('dr-license-input').value,
+            phone: document.getElementById('dr-phone').value,
+            password: document.getElementById('dr-pass').value,
+            busId: document.getElementById('dr-bus-select').value
+
+        };
+
+        const res = await fetch('/api/admin/drivers', {
+
+            method: 'POST',
+
+            headers: {
+                'Content-Type': 'application/json'
+            },
+
+            body: JSON.stringify(payload)
+
+        });
+
+        const result = await res.json();
+
+        alert(result.message);
+
+        if (result.status === 'success') {
+
+            document.getElementById('form-add-driver').reset();
+
+            fetchAdminWorkspaceLogs();
+
+        }
+
+    });
+// =================*** ADD NEW BUS HANDLER ***=================
+
+document.getElementById('form-add-bus')
+    .addEventListener('submit', async (e) => {
+
+        e.preventDefault();
+
+        const payload = {
+
+            busId: document.getElementById('bus-id').value.trim(),
+
+            busNo: document.getElementById('bus-no').value.trim(),
+
+            capacity: Number(
+                document.getElementById('bus-capacity').value
+            ),
+
+            routeId: document.getElementById('bus-route-select').value
+
+        };
+
+        try {
+
+            const res = await fetch('/api/admin/buses', {
+
+                method: 'POST',
+
+                headers: {
+                    'Content-Type': 'application/json'
+                },
+
+                body: JSON.stringify(payload)
+
+            });
+
+            const result = await res.json();
+
+            alert(result.message);
+
+            if (result.status === 'success') {
+
+                // Clear form
+                document.getElementById('form-add-bus').reset();
+
+                // Refresh admin dashboard
+                fetchAdminWorkspaceLogs();
+
+            }
+
+        } catch (error) {
+
+            console.error('Error adding bus:', error);
+
+            alert('Unable to connect to the server.');
+
+        }
+
+    });
+// =================*** DATABASE DELETE HANDLER ***=================
+
+async function deleteRecord(type, id) {
+
+    const confirmation = confirm(
+        `Are you sure you want to delete this ${type.slice(0, -1)} record?`
+    );
+
+    if (!confirmation) return;
+
+    try {
+
+        const response = await fetch(`/api/admin/${type}/${encodeURIComponent(id)}`, {
+            method: 'DELETE'
+        });
+
+        const result = await response.json();
+
+        alert(result.message);
+
+        if (result.status === 'success') {
+            await fetchAdminWorkspaceLogs();
+        }
+
+    } catch (error) {
+
+        console.error('Delete operation failed:', error);
+        alert('Unable to connect to the server.');
+
     }
 }

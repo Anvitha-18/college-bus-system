@@ -41,7 +41,7 @@ CREATE TABLE Bus (
     BUS_ID VARCHAR(20) PRIMARY KEY,
     BUS_NO VARCHAR(20) NOT NULL,
     CAPACITY INT NOT NULL,
-    DRIVER_ID VARCHAR(20),
+    DRIVER_ID VARCHAR(20) UNIQUE,
     ROUTE_ID VARCHAR(20),
     FOREIGN KEY (DRIVER_ID) REFERENCES DRIVER(DRIVER_ID) ON DELETE SET NULL ON UPDATE CASCADE,
     FOREIGN KEY (ROUTE_ID) REFERENCES ROUTE(ROUTE_ID) ON DELETE SET NULL ON UPDATE CASCADE
@@ -56,6 +56,47 @@ CREATE TABLE TRANSPORT_REGISTRATION (
     FOREIGN KEY (BUS_ID) REFERENCES Bus(BUS_ID) ON DELETE CASCADE ON UPDATE CASCADE,
     UNIQUE(STUDENT_ID) -- Strict constraint: A student can only register for 1 bus
 );
+
+-- 9. TRIGGER: PREVENT BUS OVERCAPACITY
+
+DROP TRIGGER IF EXISTS check_bus_capacity;
+
+DELIMITER //
+
+CREATE TRIGGER check_bus_capacity
+BEFORE INSERT ON TRANSPORT_REGISTRATION
+FOR EACH ROW
+BEGIN
+    DECLARE bus_capacity INT;
+    DECLARE current_count INT;
+    DECLARE existing_same_bus INT;
+
+    -- Get the maximum capacity of the selected bus
+    SELECT CAPACITY INTO bus_capacity
+    FROM Bus
+    WHERE BUS_ID = NEW.BUS_ID;
+
+    -- Count students currently assigned to this bus
+    SELECT COUNT(*) INTO current_count
+    FROM TRANSPORT_REGISTRATION
+    WHERE BUS_ID = NEW.BUS_ID;
+
+    -- Check whether this student is already assigned
+    -- to the same bus (avoids rejecting an unchanged assignment)
+    SELECT COUNT(*) INTO existing_same_bus
+    FROM TRANSPORT_REGISTRATION
+    WHERE STUDENT_ID = NEW.STUDENT_ID
+      AND BUS_ID = NEW.BUS_ID;
+
+    -- Reject registration if the bus is full
+    IF existing_same_bus = 0 AND current_count >= bus_capacity THEN
+        SIGNAL SQLSTATE '45000'
+        SET MESSAGE_TEXT = 'Bus capacity exceeded! Cannot register another student.';
+    END IF;
+
+END//
+
+DELIMITER ;
 
 -- 8. SEED EVALUATION AND TESTING DEMO PROFILES
 INSERT INTO STUDENT (STUDENT_ID, STUDENT_NAME, DEPT, YEAR, PHONE, PASSWORD) VALUES
