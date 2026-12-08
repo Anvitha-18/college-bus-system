@@ -1,3 +1,4 @@
+console.log("APP.JS LOADED SUCCESSFULLY");
 // Local session runtime context pointers
 let sessionUser = null;
 let sessionRole = null;
@@ -71,7 +72,59 @@ function logout() {
 async function fetchAdminWorkspaceLogs() {
     const res = await fetch('/api/admin/summary');
     const logs = await res.json();
+    // DISPLAY ALLOCATED STUDENTS
+    document.getElementById('table-allocated-students').innerHTML =
+        (logs.allocatedStudents || []).map(s => `
+            <tr>
+                <td class="p-4 font-mono">${s.STUDENT_ID}</td>
+                <td class="p-4 font-semibold">${s.STUDENT_NAME}</td>
+                <td class="p-4">${s.SOURCE_POINT || 'Not provided'}</td>
+                <td class="p-4">${s.DESTINATION_POINT || 'Not provided'}</td>
+                <td class="p-4">${s.BUS_NO || 'N/A'}</td>
+                <td class="p-4">${s.DRIVER_NAME || 'N/A'}</td>
+            </tr>
+        `).join('') ||
+        `<tr><td colspan="6" class="p-4 text-center text-slate-400">
+            No allocated students found.
+        </td></tr>`;
 
+
+    // DISPLAY UNALLOCATED STUDENTS
+    document.getElementById('table-unallocated-students').innerHTML =
+        (logs.unallocatedStudents || []).map(s => `
+            <tr>
+                <td class="p-4 font-mono">${s.STUDENT_ID}</td>
+                <td class="p-4 font-semibold">${s.STUDENT_NAME}</td>
+                <td class="p-4">${s.DEPT || 'N/A'}</td>
+                <td class="p-4">${s.SOURCE_POINT || 'Not provided'}</td>
+                <td class="p-4">${s.DESTINATION_POINT || 'Not provided'}</td>
+            </tr>
+        `).join('') ||
+        `<tr><td colspan="5" class="p-4 text-center text-slate-400">
+            No unallocated students found.
+        </td></tr>`;
+
+
+    // DISPLAY STUDENTS REQUIRING REALLOCATION
+    document.getElementById('table-reallocation-students').innerHTML =
+        (logs.reallocationStudents || []).map(s => `
+            <tr>
+                <td class="p-4 font-mono">${s.STUDENT_ID}</td>
+                <td class="p-4 font-semibold">${s.STUDENT_NAME}</td>
+                <td class="p-4">${s.SOURCE_POINT || 'Not provided'}</td>
+                <td class="p-4">${s.DESTINATION_POINT || 'Not provided'}</td>
+                <td class="p-4">${s.BUS_NO || 'N/A'}</td>
+                <td class="p-4">
+                    <span class="bg-rose-100 text-rose-700 px-2 py-1 rounded text-xs font-bold">
+                        Driver Unassigned
+                    </span>
+                </td>
+            </tr>
+        `).join('') ||
+        `<tr><td colspan="6" class="p-4 text-center text-slate-400">
+            No students require reallocation.
+        </td></tr>`;
+    console.log("ADMIN SUMMARY RESPONSE:", logs);
     // DISPLAY STUDENT RECORDS
     document.getElementById('table-manage-students').innerHTML =
         logs.students.map(s => `
@@ -196,48 +249,166 @@ routeSelect.innerHTML =
                 </option>
             `).join('');
     }
-    // const availableBuses = logs.buses.filter(b => !b.DRIVER_ID);
-
-    // const busSelect = document.getElementById('dr-bus-select');
-
-    // if (availableBuses.length === 0) {
-    //     busSelect.innerHTML =
-    //         '<option value="">No unassigned buses available</option>';
-    //     busSelect.disabled = true;
-    // } else {
-    //     busSelect.disabled = false;
-
-    //     busSelect.innerHTML =
-    //         '<option value="">Select a Bus</option>' +
-    //         availableBuses.map(b =>
-    //             `<option value="${b.BUS_ID}">${b.BUS_NO}</option>`
-    //         ).join('');
-    // }
+    // LOAD ADMIN CHANGE REQUESTS
+    await fetchAdminChangeRequests();
 }
+// ================= ADMIN CHANGE REQUEST DISPLAY =================
 
+async function fetchAdminChangeRequests() {
+
+    const tbody = document.getElementById(
+        'table-admin-change-requests'
+    );
+
+    try {
+
+        const res = await fetch('/api/admin/change-requests');
+
+        const result = await res.json();
+
+        if (!res.ok || result.status !== 'success') {
+            throw new Error(result.message || 'Unable to fetch requests.');
+        }
+
+        const requests = result.requests || [];
+
+        if (requests.length === 0) {
+
+            tbody.innerHTML = `
+                <tr>
+                    <td colspan="7" class="p-5 text-center text-slate-400">
+                        No pending change requests.
+                    </td>
+                </tr>
+            `;
+
+            return;
+        }
+
+        tbody.innerHTML = requests.map(r => `
+
+            <tr class="hover:bg-slate-50">
+
+                <td class="p-4 font-mono font-bold text-indigo-600">
+                    REQ-${r.REQUEST_ID}
+                </td>
+
+                <td class="p-4">
+                    <div class="font-semibold">
+                        ${r.STUDENT_NAME}
+                    </div>
+                    <div class="text-xs text-slate-400">
+                        ${r.STUDENT_ID}
+                    </div>
+                </td>
+
+                <td class="p-4">
+
+                    <div class="font-semibold">
+                        ${r.CURRENT_BUS_NO || 'Unallocated'}
+                    </div>
+
+                    <div class="text-xs text-slate-500">
+                        ${r.CURRENT_ROUTE_NAME || 'No assigned route'}
+                    </div>
+
+                    <div class="text-xs text-slate-400">
+                        Driver: ${r.CURRENT_DRIVER_NAME || 'Not assigned'}
+                    </div>
+
+                    <div class="text-xs mt-1">
+                        ${r.CURRENT_SOURCE_POINT || 'N/A'}
+                        ➔
+                        ${r.CURRENT_DESTINATION_POINT || 'N/A'}
+                    </div>
+
+                </td>
+
+                <td class="p-4 font-semibold text-indigo-600">
+                    ${r.REQUESTED_SOURCE_POINT}
+                    ➔
+                    ${r.REQUESTED_DESTINATION_POINT}
+                </td>
+
+                <td class="p-4">
+                    ${r.REASON || 'Not provided'}
+                </td>
+
+                <td class="p-4 text-xs">
+                    ${new Date(r.CREATED_AT).toLocaleString()}
+                </td>
+
+                <td class="p-4">
+                    <span class="bg-amber-100 text-amber-700 px-3 py-1 rounded-full text-xs font-bold">
+                        ${r.STATUS}
+                    </span>
+                </td>
+
+            </tr>
+
+        `).join('');
+
+    } catch (error) {
+
+        console.error('Admin request loading failed:', error);
+
+        tbody.innerHTML = `
+            <tr>
+                <td colspan="7" class="p-5 text-center text-rose-500">
+                    Unable to load pending requests.
+                </td>
+            </tr>
+        `;
+
+    }
+
+}
+console.log("Binding student form event listener...");
 document.getElementById('form-add-student').addEventListener('submit', async (e) => {
     e.preventDefault();
-    const payload = {
-        id: document.getElementById('std-id').value,
-        name: document.getElementById('std-name').value,
-        dept: document.getElementById('std-dept').value,
-        year: document.getElementById('std-year').value,
-        phone: document.getElementById('std-phone').value,
-        password: document.getElementById('std-pass').value
-    };
 
-    const res = await fetch('/api/admin/students', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(payload)
-    });
-    const resJson = await res.json();
-    alert(resJson.message || resJson.error);
-    if(resJson.status === 'success') {
-        document.getElementById('form-add-student').reset();
-        fetchAdminWorkspaceLogs();
+    console.log("1. Submit event triggered");
+
+    try {
+        const payload = {
+    id: document.getElementById('std-id').value,
+    name: document.getElementById('std-name').value,
+    dept: document.getElementById('std-dept').value,
+    year: document.getElementById('std-year').value,
+    phone: document.getElementById('std-phone').value,
+    password: document.getElementById('std-pass').value,
+    sourcePoint: document.getElementById('std-source').value,
+    destinationPoint: document.getElementById('std-destination').value
+};
+
+        console.log("2. Payload created:", payload);
+        console.log("3. Sending request to server...");
+
+        const res = await fetch('/api/admin/students', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(payload)
+        });
+
+       console.log("2. Payload created:", payload);
+        console.log("3. Sending request to server...");
+
+        const resJson = await res.json();
+        console.log("5. Server response:", resJson);
+
+        alert(resJson.message || resJson.error);
+
+        if (resJson.status === 'success') {
+            document.getElementById('form-add-student').reset();
+            await fetchAdminWorkspaceLogs();
+        }
+
+    } catch (error) {
+        console.error("Student registration error:", error);
+        alert("Unable to add student: " + error.message);
     }
 });
+
 
 document.getElementById('form-assign-bus').addEventListener('submit', async (e) => {
     e.preventDefault();
@@ -275,29 +446,96 @@ async function fetchStudentWorkspaceLogs() {
         document.getElementById('st-card-route').innerText = "No Target Active Route";
         document.getElementById('st-card-endpoints').innerText = "Make selections via lower options console drop blocks.";
     }
-
-    // const resBuses = await fetch('/api/buses');
-    // const buses = await resBuses.json();
-    // document.getElementById('student-bus-dropdown').innerHTML = buses.map(b => 
-    //     `<option value="${b.BUS_ID}" ${student.BUS_ID === b.BUS_ID ? 'selected' : ''}>${b.BUS_NO} [Route: ${b.ROUTE_NAME} (Cap: ${b.CAPACITY})]</option>`
-    // ).join('');
 }
+// ================= STUDENT CHANGE REQUEST HISTORY =================
 
-// document.getElementById('form-student-register').addEventListener('submit', async (e) => {
-//     e.preventDefault();
-//     const payload = {
-//         studentId: sessionUser.id,
-//         busId: document.getElementById('student-bus-dropdown').value
-//     };
-//     await fetch('/api/admin/assign', {
-//         method: 'POST',
-//         headers: { 'Content-Type': 'application/json' },
-//         body: JSON.stringify(payload)
-//     });
-//     alert("Success: Selection modified inside system logs!");
-//     fetchStudentWorkspaceLogs();
-// });
+async function fetchStudentChangeRequests() {
 
+    const tbody = document.getElementById('table-student-change-requests');
+
+    try {
+
+        const res = await fetch(
+            `/api/student/${encodeURIComponent(sessionUser.id)}/change-requests`
+        );
+
+        const result = await res.json();
+
+        if (!res.ok || result.status !== 'success') {
+            throw new Error(result.message || 'Unable to fetch requests.');
+        }
+
+        const requests = result.requests || [];
+
+        tbody.innerHTML = requests.map(request => {
+
+            let statusClass = '';
+
+            if (request.STATUS === 'PENDING') {
+                statusClass = 'bg-amber-100 text-amber-700';
+            } else if (request.STATUS === 'APPROVED') {
+                statusClass = 'bg-emerald-100 text-emerald-700';
+            } else {
+                statusClass = 'bg-rose-100 text-rose-700';
+            }
+
+            return `
+                <tr>
+                    <td class="p-4 font-mono font-bold">
+                        REQ-${request.REQUEST_ID}
+                    </td>
+
+                    <td class="p-4">
+                        ${request.REQUESTED_SOURCE_POINT}
+                        ➔
+                        ${request.REQUESTED_DESTINATION_POINT}
+                    </td>
+
+                    <td class="p-4">
+                        ${request.REASON || 'Not provided'}
+                    </td>
+
+                    <td class="p-4">
+                        <span class="${statusClass} px-3 py-1 rounded-full text-xs font-bold">
+                            ${request.STATUS}
+                        </span>
+                    </td>
+
+                    <td class="p-4 text-xs">
+                        ${request.CREATED_AT
+                            ? new Date(request.CREATED_AT).toLocaleString()
+                            : 'N/A'}
+                    </td>
+
+                    <td class="p-4">
+                        ${request.ADMIN_REMARKS || 'Awaiting admin review'}
+                    </td>
+                </tr>
+            `;
+
+        }).join('') || `
+            <tr>
+                <td colspan="6" class="p-5 text-center text-slate-400">
+                    No change requests submitted yet.
+                </td>
+            </tr>
+        `;
+
+    } catch (error) {
+
+        console.error('Error fetching change requests:', error);
+
+        tbody.innerHTML = `
+            <tr>
+                <td colspan="6" class="p-5 text-center text-rose-500">
+                    Unable to load request history.
+                </td>
+            </tr>
+        `;
+
+    }
+    await fetchStudentChangeRequests();
+}
 // =================*** DRIVER ENGINE OPERATIONS HANDLERS ***=================
 async function fetchDriverWorkspaceLogs() {
     const res = await fetch(`/api/driver/${sessionUser.id}`);
@@ -453,3 +691,65 @@ async function deleteRecord(type, id) {
 
     }
 }
+
+// ================= SUBMIT STUDENT CHANGE REQUEST =================
+
+document.getElementById('form-change-request')
+    .addEventListener('submit', async (e) => {
+
+        e.preventDefault();
+
+        const payload = {
+
+            sourcePoint: document.getElementById('request-source').value.trim(),
+
+            destinationPoint: document.getElementById('request-destination').value.trim(),
+
+            reason: document.getElementById('request-reason').value.trim()
+
+        };
+
+        if (!payload.sourcePoint || !payload.destinationPoint) {
+
+            alert('Please enter both source and destination.');
+
+            return;
+
+        }
+
+        try {
+
+            const res = await fetch(
+                `/api/student/${encodeURIComponent(sessionUser.id)}/change-requests`,
+                {
+                    method: 'POST',
+
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+
+                    body: JSON.stringify(payload)
+                }
+            );
+
+            const result = await res.json();
+
+            alert(result.message);
+
+            if (res.ok && result.status === 'success') {
+
+                document.getElementById('form-change-request').reset();
+
+                await fetchStudentChangeRequests();
+
+            }
+
+        } catch (error) {
+
+            console.error('Change request submission failed:', error);
+
+            alert('Unable to submit your request. Please try again.');
+
+        }
+
+    });

@@ -13,7 +13,7 @@ app.use(express.static(path.join(__dirname, 'public')));
 const db = mysql.createConnection({
     host: 'localhost',
     user: 'root',
-    password: 'Qwerty1234!', // ⚠️ Enter your personal local desktop root password here
+    password: '', // ⚠️ Enter your personal local desktop root password here
     database: 'college_bus_db'
 });
 
@@ -57,14 +57,244 @@ app.post('/api/login', (req, res) => {
 // =================*** ADMINISTRATIVE MANAGEMENT CONTROLS ***=================
 
 // Add/Register New Student Profile Row
+// ================= AUTOMATIC STUDENT BUS ALLOCATION =================
+
 app.post('/api/admin/students', (req, res) => {
-    const { id, name, dept, year, phone, password } = req.body;
-    const q = 'INSERT INTO STUDENT (STUDENT_ID, STUDENT_NAME, DEPT, YEAR, PHONE, PASSWORD) VALUES (?, ?, ?, ?, ?, ?)';
-    db.query(q, [id, name, dept, year, phone, password || 'student123'], (err) => {
-        if (err) return res.send({ status: 'error', message: err.message });
-        res.send({ status: 'success', message: 'Student row record compiled successfully.' });
+
+    const {
+        id,
+        name,
+        dept,
+        year,
+        phone,
+        password,
+        sourcePoint,
+        destinationPoint
+    } = req.body;
+
+    // STEP 1: Validate student details
+
+    if (!id || !name || !dept || !year || !phone ||
+        !sourcePoint || !destinationPoint) {
+
+        return res.status(400).json({
+            status: 'error',
+            message: 'Please provide all student details, including source and destination.'
+        });
+    }
+
+    // STEP 2: Insert student into STUDENT table
+
+    const studentQuery = `
+        INSERT INTO STUDENT
+        (
+            STUDENT_ID,
+            STUDENT_NAME,
+            DEPT,
+            YEAR,
+            PHONE,
+            PASSWORD,
+            SOURCE_POINT,
+            DESTINATION_POINT
+        )
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+    `;
+
+    db.query(studentQuery, [
+        id,
+        name,
+        dept,
+        year,
+        phone,
+        password || 'student123',
+        sourcePoint,
+        destinationPoint
+
+    ], (err) => {
+
+        if (err) {
+            return res.status(400).json({
+                status: 'error',
+                message: err.message
+            });
+        }
+
+        // STEP 3: Find a matching bus with an assigned driver
+        // and available seating capacity.
+
+        const busQuery = `
+            SELECT
+                B.BUS_ID,
+                B.BUS_NO,
+                B.CAPACITY,
+                R.ROUTE_NAME,
+                COUNT(T.REGISTRATION_ID) AS CURRENT_STUDENTS
+
+            FROM Bus B
+
+            INNER JOIN ROUTE R
+                ON B.ROUTE_ID = R.ROUTE_ID
+
+            INNER JOIN DRIVER D
+                ON B.DRIVER_ID = D.DRIVER_ID
+
+            LEFT JOIN TRANSPORT_REGISTRATION T
+                ON B.BUS_ID = T.BUS_ID
+
+            WHERE R.START_POINT = ?
+              AND R.END_POINT = ?
+
+            GROUP BY
+                B.BUS_ID,
+                B.BUS_NO,
+                B.CAPACITY,
+                R.ROUTE_NAME
+
+            HAVING COUNT(T.REGISTRATION_ID) < B.CAPACITY
+
+            ORDER BY CURRENT_STUDENTS ASC, B.BUS_ID ASC
+
+            LIMIT 1
+        `;
+
+        db.query(busQuery, [
+            sourcePoint,
+            destinationPoint
+
+        ], (err, buses) => {
+
+            // STEP 4: Handle bus-search errors
+
+            if (err) {
+
+                console.error('Automatic bus search failed:', err);
+
+                return res.status(201).json({
+                    status: 'success',
+                    allocationStatus: 'UNALLOCATED',
+                    message: 'Student registered, but automatic allocation could not be completed. Student remains unallocated.'
+                });
+
+            }
+
+            // STEP 5: No suitable bus found
+
+            if (buses.length === 0) {
+
+                return res.status(201).json({
+                    status: 'success',
+                    allocationStatus: 'UNALLOCATED',
+                    message: 'Student registered successfully, but no matching bus with an available seat and assigned driver was found. Student remains unallocated.'
+                });
+
+            }
+
+            // STEP 6: Suitable bus found
+
+            const selectedBus = buses[0];
+
+            // STEP 7: Insert allocation into TRANSPORT_REGISTRATION
+
+            const allocationQuery = `
+                INSERT INTO TRANSPORT_REGISTRATION
+                (STUDENT_ID, BUS_ID)
+                VALUES (?, ?)
+            `;
+
+            db.query(allocationQuery, [
+                id,
+                selectedBus.BUS_ID
+
+            ], (allocationError) => {
+
+                if (allocationError) {
+
+                    console.error('Automatic allocation failed:', allocationError);
+
+                    return res.status(201).json({
+                        status: 'success',
+                        allocationStatus: 'UNALLOCATED',
+                        message: 'Student registered, but bus allocation failed. Student remains unallocated.'
+                    });
+
+                }
+
+                // STEP 8: Successful allocation
+
+                res.status(201).json({
+                    status: 'success',
+                    allocationStatus: 'ALLOCATED',
+                    busId: selectedBus.BUS_ID,
+                    busNo: selectedBus.BUS_NO,
+                    routeName: selectedBus.ROUTE_NAME,
+
+                    message: `Student registered and automatically allocated to Bus ${selectedBus.BUS_NO}.`
+                });
+
+            });
+
+        });
+
     });
+
 });
+// app.post('/api/admin/students', (req, res) => {
+   // Add/Register New Student Profile Row
+
+    // const {
+    //     id,
+    //     name,
+    //     dept,
+    //     year,
+    //     phone,
+    //     password,
+    //     sourcePoint,
+    //     destinationPoint
+    // } = req.body;
+
+    // // Validate required fields
+    // if (!id || !name || !dept || !year || !phone ||
+    //     !sourcePoint || !destinationPoint) {
+
+    //     return res.status(400).send({
+    //         status: 'error',
+    //         message: 'Please provide all student details, including source and destination.'
+    //     });
+    // }
+
+    // const q = `
+    //     INSERT INTO STUDENT
+    //     (STUDENT_ID, STUDENT_NAME, DEPT, YEAR, PHONE, PASSWORD,
+    //      SOURCE_POINT, DESTINATION_POINT)
+    //     VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+    // `;
+
+    // db.query(q, [
+    //     id,
+    //     name,
+    //     dept,
+    //     year,
+    //     phone,
+    //     password || 'student123',
+    //     sourcePoint,
+    //     destinationPoint
+    // ], (err) => {
+
+    //     if (err) {
+    //         return res.status(400).send({
+    //             status: 'error',
+    //             message: err.message
+    //         });
+    //     }
+
+    //     res.send({
+    //         status: 'success',
+    //         message: 'Student registered successfully with source and destination.'
+    //     });
+
+    // });
+// });
+
 // =================*** ADD NEW BUS ***=================
 
 app.post('/api/admin/buses', (req, res) => {
@@ -233,120 +463,69 @@ app.post('/api/admin/assign', (req, res) => {
     });
 });
 
-// Unified Dashboard State Summary Aggregator
-// Admin Dashboard Summary
 app.get('/api/admin/summary', (req, res) => {
-
     const payload = {};
 
-    // Fetch students
     db.query('SELECT * FROM STUDENT', (err, students) => {
-
-        if (err) {
-            return res.status(500).send({
-                status: 'error',
-                message: err.message
-            });
-        }
-
+        if (err) return res.status(500).json({ error: err.message });
         payload.students = students;
 
-        // Fetch buses and their drivers/routes
-        const busQuery = `
-            SELECT
-                B.*,
-                D.NAME AS DRIVER_NAME,
-                R.ROUTE_NAME
-            FROM Bus B
-            LEFT JOIN DRIVER D ON B.DRIVER_ID = D.DRIVER_ID
-            LEFT JOIN ROUTE R ON B.ROUTE_ID = R.ROUTE_ID
-        `;
+        db.query('SELECT * FROM DRIVER', (err, drivers) => {
+            if (err) return res.status(500).json({ error: err.message });
+            payload.drivers = drivers;
 
-        db.query(busQuery, (err, buses) => {
-
-            if (err) {
-                return res.status(500).send({
-                    status: 'error',
-                    message: err.message
-                });
-            }
-
-            payload.buses = buses;
-
-            // Fetch routes
             db.query('SELECT * FROM ROUTE', (err, routes) => {
-
-                if (err) {
-                    return res.status(500).send({
-                        status: 'error',
-                        message: err.message
-                    });
-                }
-
+                if (err) return res.status(500).json({ error: err.message });
                 payload.routes = routes;
 
-                // Fetch drivers
-                db.query('SELECT * FROM DRIVER', (err, drivers) => {
-
-                    if (err) {
-                        return res.status(500).send({
-                            status: 'error',
-                            message: err.message
-                        });
-                    }
-
-                    payload.drivers = drivers;
-
-
-                // Fetch student registrations
-                const registrationQuery = `
-                    SELECT
-                        T.*,
-                        S.STUDENT_NAME,
-                        B.BUS_NO
-                    FROM TRANSPORT_REGISTRATION T
-                    JOIN STUDENT S
-                        ON T.STUDENT_ID = S.STUDENT_ID
-                    JOIN Bus B
-                        ON T.BUS_ID = B.BUS_ID
+                const busQuery = `
+                    SELECT B.*, D.NAME AS DRIVER_NAME, R.ROUTE_NAME
+                    FROM Bus B
+                    LEFT JOIN DRIVER D ON B.DRIVER_ID = D.DRIVER_ID
+                    LEFT JOIN ROUTE R ON B.ROUTE_ID = R.ROUTE_ID
                 `;
 
-                db.query(registrationQuery, (err, registrations) => {
+                db.query(busQuery, (err, buses) => {
+                    if (err) return res.status(500).json({ error: err.message });
+                    payload.buses = buses;
 
-                    if (err) {
-                        return res.status(500).send({
-                            status: 'error',
-                            message: err.message
-                        });
-                    }
+                    const registrationQuery = `
+                        SELECT T.*, S.STUDENT_NAME, S.SOURCE_POINT,
+                               S.DESTINATION_POINT, B.BUS_NO, B.DRIVER_ID,
+                               D.NAME AS DRIVER_NAME, R.ROUTE_NAME
+                        FROM TRANSPORT_REGISTRATION T
+                        JOIN STUDENT S ON T.STUDENT_ID = S.STUDENT_ID
+                        JOIN Bus B ON T.BUS_ID = B.BUS_ID
+                        LEFT JOIN DRIVER D ON B.DRIVER_ID = D.DRIVER_ID
+                        LEFT JOIN ROUTE R ON B.ROUTE_ID = R.ROUTE_ID
+                    `;
 
-                    payload.registrations = registrations;
+                    db.query(registrationQuery, (err, registrations) => {
+                        if (err) return res.status(500).json({ error: err.message });
 
-                    res.send(payload);
+                        payload.registrations = registrations;
+
+                        payload.allocatedStudents = registrations.filter(
+                            r => r.DRIVER_ID !== null
+                        );
+
+                        payload.reallocationStudents = registrations.filter(
+                            r => r.DRIVER_ID === null
+                        );
+
+                        const allocatedIds = registrations.map(r => r.STUDENT_ID);
+
+                        payload.unallocatedStudents = students.filter(
+                            s => !allocatedIds.includes(s.STUDENT_ID)
+                        );
+
+                        res.json(payload);
                     });
-
                 });
-
             });
-
         });
-
     });
-
 });
-// app.get('/api/admin/summary', (req, res) => {
-//     const payload = {};
-//     db.query('SELECT * FROM STUDENT', (err, students) => {
-//         payload.students = students;
-//         db.query('SELECT B.*, D.NAME as DRIVER_NAME, R.ROUTE_NAME FROM Bus B LEFT JOIN DRIVER D ON B.DRIVER_ID = D.DRIVER_ID LEFT JOIN ROUTE R ON B.ROUTE_ID = R.ROUTE_ID', (err, buses) => {
-//             payload.buses = buses;
-//             db.query('SELECT T.*, S.STUDENT_NAME, B.BUS_NO FROM TRANSPORT_REGISTRATION T JOIN STUDENT S ON T.STUDENT_ID = S.STUDENT_ID JOIN Bus B ON T.BUS_ID = B.BUS_ID', (err, registrations) => {
-//                 payload.registrations = registrations;
-//                 res.send(payload);
-//             });
-//         });
-//     });
-// });
 // =================*** DATABASE MANAGEMENT / DELETE OPERATIONS ***=================
 
 // DELETE STUDENT
@@ -535,6 +714,195 @@ app.delete('/api/admin/routes/:id', (req, res) => {
             );
         }
     );
+});
+
+// ================= STUDENT CHANGE REQUEST APIs =================
+
+
+// 1. SUBMIT A NEW CHANGE REQUEST
+
+app.post('/api/student/:id/change-requests', (req, res) => {
+
+    const studentId = req.params.id;
+
+    const {
+        sourcePoint,
+        destinationPoint,
+        reason
+    } = req.body;
+
+    // Validate required fields
+
+    if (!sourcePoint || !destinationPoint) {
+        return res.status(400).json({
+            status: 'error',
+            message: 'Please provide the requested source and destination.'
+        });
+    }
+
+    // Prevent multiple pending requests from the same student
+
+    const checkQuery = `
+        SELECT REQUEST_ID
+        FROM TRANSPORT_CHANGE_REQUEST
+        WHERE STUDENT_ID = ?
+        AND STATUS = 'PENDING'
+        LIMIT 1
+    `;
+
+    db.query(checkQuery, [studentId], (err, existingRequests) => {
+
+        if (err) {
+            return res.status(500).json({
+                status: 'error',
+                message: err.message
+            });
+        }
+
+        if (existingRequests.length > 0) {
+            return res.status(400).json({
+                status: 'error',
+                message: 'You already have a pending change request. Please wait for the admin to review it.'
+            });
+        }
+
+        // Insert new ticket
+
+        const insertQuery = `
+            INSERT INTO TRANSPORT_CHANGE_REQUEST
+            (
+                STUDENT_ID,
+                REQUESTED_SOURCE_POINT,
+                REQUESTED_DESTINATION_POINT,
+                REASON
+            )
+            VALUES (?, ?, ?, ?)
+        `;
+
+        db.query(insertQuery, [
+            studentId,
+            sourcePoint.trim(),
+            destinationPoint.trim(),
+            reason ? reason.trim() : null
+
+        ], (err, result) => {
+
+            if (err) {
+                return res.status(400).json({
+                    status: 'error',
+                    message: err.message
+                });
+            }
+
+            res.status(201).json({
+                status: 'success',
+                requestId: result.insertId,
+                message: 'Your change request has been submitted successfully.'
+            });
+
+        });
+
+    });
+
+});
+
+
+// 2. FETCH STUDENT'S CHANGE REQUESTS
+
+app.get('/api/student/:id/change-requests', (req, res) => {
+
+    const studentId = req.params.id;
+
+    const query = `
+        SELECT *
+        FROM TRANSPORT_CHANGE_REQUEST
+        WHERE STUDENT_ID = ?
+        ORDER BY CREATED_AT DESC
+    `;
+
+    db.query(query, [studentId], (err, requests) => {
+
+        if (err) {
+            return res.status(500).json({
+                status: 'error',
+                message: err.message
+            });
+        }
+
+        res.json({
+            status: 'success',
+            requests: requests
+        });
+
+    });
+
+});
+// ================= ADMIN CHANGE REQUEST MANAGEMENT =================
+
+// FETCH ALL PENDING STUDENT CHANGE REQUESTS
+
+app.get('/api/admin/change-requests', (req, res) => {
+
+    const query = `
+        SELECT
+            CR.REQUEST_ID,
+            CR.STUDENT_ID,
+            S.STUDENT_NAME,
+
+            S.SOURCE_POINT AS CURRENT_SOURCE_POINT,
+            S.DESTINATION_POINT AS CURRENT_DESTINATION_POINT,
+
+            CR.REQUESTED_SOURCE_POINT,
+            CR.REQUESTED_DESTINATION_POINT,
+            CR.REASON,
+            CR.STATUS,
+            CR.CREATED_AT,
+
+            B.BUS_ID AS CURRENT_BUS_ID,
+            B.BUS_NO AS CURRENT_BUS_NO,
+
+            R.ROUTE_NAME AS CURRENT_ROUTE_NAME,
+
+            D.NAME AS CURRENT_DRIVER_NAME
+
+        FROM TRANSPORT_CHANGE_REQUEST CR
+
+        INNER JOIN STUDENT S
+            ON CR.STUDENT_ID = S.STUDENT_ID
+
+        LEFT JOIN TRANSPORT_REGISTRATION T
+            ON S.STUDENT_ID = T.STUDENT_ID
+
+        LEFT JOIN Bus B
+            ON T.BUS_ID = B.BUS_ID
+
+        LEFT JOIN ROUTE R
+            ON B.ROUTE_ID = R.ROUTE_ID
+
+        LEFT JOIN DRIVER D
+            ON B.DRIVER_ID = D.DRIVER_ID
+
+        WHERE CR.STATUS = 'PENDING'
+
+        ORDER BY CR.CREATED_AT ASC
+    `;
+
+    db.query(query, (err, requests) => {
+
+        if (err) {
+            return res.status(500).json({
+                status: 'error',
+                message: err.message
+            });
+        }
+
+        res.json({
+            status: 'success',
+            requests: requests
+        });
+
+    });
+
 });
 // =================*** STUDENT LOGISTICS ENDPOINTS ***=================
 

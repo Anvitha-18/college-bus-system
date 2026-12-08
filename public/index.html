@@ -65,6 +65,14 @@
                             <div><input type="number" id="std-year" placeholder="Academic Year (e.g. 2)" required class="w-full border border-slate-200 p-2.5 text-sm rounded-md bg-slate-50 focus:bg-white focus:outline-none"></div>
                             <div class="col-span-2"><input type="text" id="std-phone" placeholder="Telephone Contact String" required class="w-full border border-slate-200 p-2.5 text-sm rounded-md bg-slate-50 focus:bg-white focus:outline-none"></div>
                             <div class="col-span-2"><input type="password" id="std-pass" placeholder="Password Set Override" class="w-full border border-slate-200 p-2.5 text-sm rounded-md bg-slate-50 focus:bg-white focus:outline-none"></div>
+                            <div>
+                                <label>Source Point</label>
+                                <input type="text" id="std-source" required>
+                            </div>
+                            <div>
+                                <label>Destination Point</label>
+                                <input type="text" id="std-destination" required>
+                            </div>
                             <button type="submit" class="bg-indigo-600 text-white p-2.5 rounded-md text-sm font-bold hover:bg-indigo-700 transition col-span-2 shadow-sm">Save Student Base Record</button>
                         </form>
                     </div>
@@ -232,7 +240,164 @@
                         </table>
                     </div>
                 </div>
-            
+            <!-- STUDENT ALLOCATION STATUS -->
+            <div class="mt-10 space-y-8">
+
+                <div class="border-b pb-4">
+                    <h2 class="text-2xl font-black text-slate-900">
+                        Student Allocation Status
+                    </h2>
+                    <p class="text-sm text-slate-500 mt-1">
+                        Monitor allocated, unallocated and students requiring reallocation.
+                    </p>
+                </div>
+
+                <!-- ALLOCATED STUDENTS -->
+                <div class="bg-white rounded-xl shadow-sm border overflow-hidden">
+                    <div class="p-5 border-b">
+                        <h3 class="font-bold text-emerald-600 uppercase text-sm">
+                            Allocated Students
+                        </h3>
+                        <p class="text-xs text-slate-400 mt-1">
+                            Students assigned to a bus with an available driver.
+                        </p>
+                    </div>
+
+                    <div class="overflow-x-auto">
+                        <table class="w-full text-left">
+                            <thead class="bg-slate-100 text-xs uppercase text-slate-500">
+                                <tr>
+                                    <th class="p-4">Student ID</th>
+                                    <th class="p-4">Name</th>
+                                    <th class="p-4">Source</th>
+                                    <th class="p-4">Destination</th>
+                                    <th class="p-4">Bus</th>
+                                    <th class="p-4">Driver</th>
+                                </tr>
+                            </thead>
+                            <tbody id="table-allocated-students"
+                                class="divide-y text-sm"></tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <!-- UNALLOCATED STUDENTS -->
+                <div class="bg-white rounded-xl shadow-sm border overflow-hidden">
+                    <div class="p-5 border-b">
+                        <h3 class="font-bold text-amber-600 uppercase text-sm">
+                            Unallocated Students
+                        </h3>
+                        <p class="text-xs text-slate-400 mt-1">
+                            Students who have not yet been assigned a bus.
+                        </p>
+                    </div>
+
+                    <div class="overflow-x-auto">
+                        <table class="w-full text-left">
+                            <thead class="bg-slate-100 text-xs uppercase text-slate-500">
+                                <tr>
+                                    <th class="p-4">Student ID</th>
+                                    <th class="p-4">Name</th>
+                                    <th class="p-4">Department</th>
+                                    <th class="p-4">Source</th>
+                                    <th class="p-4">Destination</th>
+                                </tr>
+                            </thead>
+                            <tbody id="table-unallocated-students"
+                                class="divide-y text-sm"></tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <!-- STUDENTS REQUIRING REALLOCATION -->
+                <div class="bg-white rounded-xl shadow-sm border overflow-hidden">
+                    <div class="p-5 border-b">
+                        <h3 class="font-bold text-rose-600 uppercase text-sm">
+                            Students Requiring Reallocation
+                        </h3>
+                        <p class="text-xs text-slate-400 mt-1">
+                            Students whose assigned bus currently has no driver.
+                        </p>
+                    </div>
+
+                    <div class="overflow-x-auto">
+                        <table class="w-full text-left">
+                            <thead class="bg-slate-100 text-xs uppercase text-slate-500">
+                                <tr>
+                                    <th class="p-4">Student ID</th>
+                                    <th class="p-4">Name</th>
+                                    <th class="p-4">Source</th>
+                                    <th class="p-4">Destination</th>
+                                    <th class="p-4">Current Bus</th>
+                                    <th class="p-4">Status</th>
+                                </tr>
+                            </thead>
+                            <tbody id="table-reallocation-students"
+                                class="divide-y text-sm"></tbody>
+                        </table>
+                    </div>
+                </div>
+
+            </div>
+            <!-- ADMIN CHANGE REQUEST MANAGEMENT -->
+
+<div class="mt-10 space-y-6">
+
+    <div class="border-b pb-4">
+        <h2 class="text-2xl font-black text-slate-900">
+            Student Change Requests
+        </h2>
+
+        <p class="text-sm text-slate-500 mt-1">
+            Review student requests for bus and route changes.
+        </p>
+    </div>
+
+    <div class="bg-white rounded-xl shadow-sm border overflow-hidden">
+
+        <div class="p-5 border-b">
+            <h3 class="font-bold text-amber-600 uppercase text-sm">
+                Pending Requests
+            </h3>
+
+            <p class="text-xs text-slate-400 mt-1">
+                Requests awaiting administrator review.
+            </p>
+        </div>
+
+        <div class="overflow-x-auto">
+
+            <table class="w-full text-left">
+
+                <thead class="bg-slate-100 text-xs uppercase text-slate-500">
+
+                    <tr>
+                        <th class="p-4">Ticket ID</th>
+                        <th class="p-4">Student</th>
+                        <th class="p-4">Current Allocation</th>
+                        <th class="p-4">Requested Journey</th>
+                        <th class="p-4">Reason</th>
+                        <th class="p-4">Submitted On</th>
+                        <th class="p-4">Status</th>
+                    </tr>
+
+                </thead>
+
+                <tbody
+                    id="table-admin-change-requests"
+                    class="divide-y text-sm">
+
+                </tbody>
+
+            </table>
+
+        </div>
+
+    </div>
+
+</div>
+
+<!-- END ADMIN CHANGE REQUEST MANAGEMENT -->
             <!-- DATABASE MANAGEMENT SECTION -->
             <div class="mt-10 space-y-8">
 
@@ -359,14 +524,160 @@
                     </div>
                 </div>
 
-                <!-- <div class="bg-white p-6 rounded-xl shadow-sm border border-slate-100 max-w-xl">
-                    <h3 class="text-base font-bold mb-1 text-slate-800 uppercase tracking-wide">Register / Update Fleet Routing</h3>
-                    <p class="text-xs text-slate-400 mb-4 leading-relaxed">Select from the active bus profiles below to dynamically update your transportation registration assignment.</p>
-                    <form id="form-student-register" class="flex flex-col sm:flex-row gap-3"> -->
-                        <!-- <select id="student-bus-dropdown" class="flex-1 border border-slate-200 p-2.5 text-sm bg-slate-50 rounded-md focus:outline-none" required></select>
-                        <button type="submit" class="bg-emerald-600 text-white px-5 py-2.5 rounded-md text-sm font-bold hover:bg-emerald-700 transition shadow-sm">Save Selection Choice</button>
-                    </form> -->
-                <!-- </div>  -->
+                <!-- STUDENT CHANGE REQUEST SECTION -->
+
+<div class="grid grid-cols-1 lg:grid-cols-2 gap-8">
+
+    <!-- SUBMIT CHANGE REQUEST -->
+
+    <div class="bg-white p-6 rounded-xl shadow-sm border border-slate-100">
+
+        <h3 class="text-base font-bold mb-2 text-indigo-600 uppercase tracking-wide">
+            Request Bus / Route Change
+        </h3>
+
+        <p class="text-xs text-slate-400 mb-5">
+            Submit a request to change your transportation route.
+            Your current allocation will remain unchanged until admin approval.
+        </p>
+
+        <form id="form-change-request" class="space-y-4">
+
+            <div>
+                <label class="block text-xs font-bold text-slate-500 mb-1">
+                    Requested Source Point
+                </label>
+
+                <input
+                    type="text"
+                    id="request-source"
+                    required
+                    placeholder="Enter new source point"
+                    class="w-full border border-slate-200 p-2.5 text-sm rounded-md">
+            </div>
+
+            <div>
+                <label class="block text-xs font-bold text-slate-500 mb-1">
+                    Requested Destination Point
+                </label>
+
+                <input
+                    type="text"
+                    id="request-destination"
+                    required
+                    placeholder="Enter new destination"
+                    class="w-full border border-slate-200 p-2.5 text-sm rounded-md">
+            </div>
+
+            <div>
+                <label class="block text-xs font-bold text-slate-500 mb-1">
+                    Reason for Change
+                </label>
+
+                <textarea
+                    id="request-reason"
+                    rows="3"
+                    placeholder="Explain why you need this change"
+                    class="w-full border border-slate-200 p-2.5 text-sm rounded-md">
+                </textarea>
+            </div>
+
+            <button
+                type="submit"
+                class="w-full bg-indigo-600 text-white p-2.5 rounded-md text-sm font-bold hover:bg-indigo-700 transition">
+                Submit Change Request
+            </button>
+
+        </form>
+
+    </div>
+
+
+    <!-- REQUEST INFORMATION -->
+
+    <div class="bg-white p-6 rounded-xl shadow-sm border border-slate-100">
+
+        <h3 class="text-base font-bold mb-3 text-amber-600 uppercase tracking-wide">
+            Important Information
+        </h3>
+
+        <div class="space-y-3 text-sm text-slate-600">
+
+            <p>
+                1. Submit a request with your desired source and destination.
+            </p>
+
+            <p>
+                2. Your request will be forwarded to the administrator.
+            </p>
+
+            <p>
+                3. The administrator will check route availability,
+                bus capacity and driver availability.
+            </p>
+
+            <p>
+                4. Your existing bus allocation will not change while
+                your request is pending.
+            </p>
+
+            <p>
+                5. Your allocation will be updated only after successful approval.
+            </p>
+
+        </div>
+
+    </div>
+
+</div>
+
+
+<!-- STUDENT REQUEST HISTORY -->
+
+<div class="bg-white rounded-xl shadow-sm border border-slate-100 overflow-hidden">
+
+    <div class="p-5 border-b border-slate-100">
+
+        <h3 class="text-sm font-bold text-slate-800 uppercase tracking-wide">
+            My Change Request History
+        </h3>
+
+        <p class="text-xs text-slate-400 mt-1">
+            Track the status of your submitted requests.
+        </p>
+
+    </div>
+
+    <div class="overflow-x-auto">
+
+        <table class="w-full text-left">
+
+            <thead class="bg-slate-100 text-xs uppercase text-slate-500">
+
+                <tr>
+                    <th class="p-4">Ticket ID</th>
+                    <th class="p-4">Requested Journey</th>
+                    <th class="p-4">Reason</th>
+                    <th class="p-4">Status</th>
+                    <th class="p-4">Submitted On</th>
+                    <th class="p-4">Admin Remarks</th>
+                </tr>
+
+            </thead>
+
+            <tbody
+                id="table-student-change-requests"
+                class="divide-y text-sm">
+
+            </tbody>
+
+        </table>
+
+    </div>
+
+</div>
+
+<!-- END STUDENT CHANGE REQUEST SECTION -->
             </div>
 
             <div id="view-driver" class="hidden space-y-6">
