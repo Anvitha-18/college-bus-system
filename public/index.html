@@ -339,7 +339,7 @@
                 </div>
 
             </div>
-            <!-- ADMIN CHANGE REQUEST MANAGEMENT -->
+            <!-- ADMIN CHANGE REQUEST MANAGEMENT
 
 <div class="mt-10 space-y-6">
 
@@ -395,8 +395,48 @@
 
     </div>
 
-</div>
+</div> -->
+<!-- STUDENT CHANGE REQUESTS -->
+<div class="mt-10 space-y-6">
 
+    <div class="border-b pb-4">
+        <h2 class="text-2xl font-black text-slate-900">
+            Student Change Requests
+        </h2>
+        <p class="text-sm text-slate-500 mt-1">
+            Review student requests for bus or route changes.
+        </p>
+    </div>
+
+    <div class="bg-white rounded-xl shadow-sm border overflow-hidden">
+
+        <div class="p-5 border-b">
+            <h3 class="font-bold text-indigo-600 uppercase text-sm">
+                Pending Requests
+            </h3>
+        </div>
+
+        <div class="overflow-x-auto">
+            <table class="w-full text-left">
+                <thead class="bg-slate-100 text-xs uppercase text-slate-500">
+                    <tr>
+                        <th class="p-4">Request ID</th>
+                        <th class="p-4">Student ID</th>
+                        <th class="p-4">Current Bus</th>
+                        <th class="p-4">Requested Route</th>
+                        <th class="p-4">Reason</th>
+                        <th class="p-4">Action</th>
+                    </tr>
+                </thead>
+
+                <tbody id="table-change-requests"
+                    class="divide-y text-sm">
+                </tbody>
+            </table>
+        </div>
+
+    </div>
+</div>
 <!-- END ADMIN CHANGE REQUEST MANAGEMENT -->
             <!-- DATABASE MANAGEMENT SECTION -->
             <div class="mt-10 space-y-8">

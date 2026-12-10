@@ -753,3 +753,142 @@ document.getElementById('form-change-request')
         }
 
     });
+    async function fetchAdminChangeRequests() {
+    try {
+        const res = await fetch('/api/admin/change-requests');
+        const data = await res.json();
+
+        const tbody = document.getElementById('table-change-requests');
+
+        if (!res.ok || data.status !== 'success') {
+            tbody.innerHTML = `
+                <tr>
+                    <td colspan="6" class="p-4 text-center text-rose-500">
+                        Failed to load change requests.
+                    </td>
+                </tr>
+            `;
+            return;
+        }
+
+        tbody.innerHTML = (data.requests || []).map(r => `
+            <tr>
+                <td class="p-4 font-mono">${r.REQUEST_ID}</td>
+
+                <td class="p-4">
+                    <div class="font-semibold">${r.STUDENT_ID}</div>
+                    <div class="text-xs text-slate-500">${r.STUDENT_NAME}</div>
+                </td>
+
+                <td class="p-4">
+                    ${r.CURRENT_BUS_NO || 'Not allocated'}
+                </td>
+
+                <td class="p-4">
+                    ${r.REQUESTED_SOURCE_POINT}
+                    →
+                    ${r.REQUESTED_DESTINATION_POINT}
+                </td>
+
+                <td class="p-4">
+                    ${r.REASON || 'No reason provided'}
+                </td>
+
+                <td class="p-4 whitespace-nowrap">
+                <button onclick="approveChangeRequest(${r.REQUEST_ID})"
+                    class="bg-green-600 text-white px-3 py-1.5 rounded text-xs font-bold">
+                    Approve
+                </button>
+
+                <button onclick="rejectChangeRequest(${r.REQUEST_ID})"
+                    class="bg-rose-600 text-white px-3 py-1.5 rounded text-xs font-bold ml-1">
+                    Reject
+                </button>
+                </td>
+            </tr>
+        `).join('') || `
+            <tr>
+                <td colspan="6" class="p-4 text-center text-slate-400">
+                    No pending change requests.
+                </td>
+            </tr>
+        `;
+
+    } catch (error) {
+        console.error('Error loading change requests:', error);
+    }
+}
+// APPROVE STUDENT CHANGE REQUEST
+async function approveChangeRequest(requestId) {
+
+    const confirmed = confirm(
+        'Are you sure you want to approve this change request?'
+    );
+
+    if (!confirmed) return;
+
+    const adminRemarks = prompt('Enter admin remarks (optional):') || '';
+
+    try {
+        const res = await fetch(
+            `/api/admin/change-requests/${requestId}/approve`,
+            {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json'
+                },
+                body: JSON.stringify({ adminRemarks })
+            }
+        );
+
+        const data = await res.json();
+
+        alert(data.message);
+
+        if (data.status === 'success') {
+            await fetchAdminWorkspaceLogs();
+        }
+
+    } catch (error) {
+        console.error('Approval error:', error);
+        alert('Unable to approve the request.');
+    }
+}
+
+
+// REJECT STUDENT CHANGE REQUEST
+async function rejectChangeRequest(requestId) {
+
+    const confirmed = confirm(
+        'Are you sure you want to reject this change request?'
+    );
+
+    if (!confirmed) return;
+
+    const adminRemarks = prompt('Enter reason for rejection:') || '';
+
+    try {
+        const res = await fetch(
+            `/api/admin/change-requests/${requestId}/reject`,
+            {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json'
+                },
+                body: JSON.stringify({ adminRemarks })
+            }
+        );
+
+        const data = await res.json();
+
+        alert(data.message);
+
+        if (data.status === 'success') {
+            await fetchAdminWorkspaceLogs();
+        }
+
+    } catch (error) {
+        console.error('Rejection error:', error);
+        alert('Unable to reject the request.');
+    }
+}

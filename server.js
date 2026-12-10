@@ -13,7 +13,7 @@ app.use(express.static(path.join(__dirname, 'public')));
 const db = mysql.createConnection({
     host: 'localhost',
     user: 'root',
-    password: '', // ⚠️ Enter your personal local desktop root password here
+    password: 'Qwerty1234!', // ⚠️ Enter your personal local desktop root password here
     database: 'college_bus_db'
 });
 
@@ -899,6 +899,313 @@ app.get('/api/admin/change-requests', (req, res) => {
         res.json({
             status: 'success',
             requests: requests
+        });
+
+    });
+
+});
+
+// ================= APPROVE STUDENT CHANGE REQUEST =================
+
+app.post('/api/admin/change-requests/:id/approve', (req, res) => {
+
+    const requestId = Number(req.params.id);
+    const adminRemarks = String(req.body.adminRemarks || '').trim();
+
+    if (!Number.isInteger(requestId) || requestId <= 0) {
+        return res.status(400).json({
+            status: 'error',
+            message: 'Invalid request ID.'
+        });
+    }
+
+    db.beginTransaction(err => {
+
+        if (err) {
+            return res.status(500).json({
+                status: 'error',
+                message: err.message
+            });
+        }
+
+        const fail = (statusCode, message) => {
+            db.rollback(() => {
+                res.status(statusCode).json({
+                    status: 'error',
+                    message
+                });
+            });
+        };
+
+        // STEP 1: Fetch and lock the request
+
+        const requestQuery = `
+            SELECT *
+            FROM TRANSPORT_CHANGE_REQUEST
+            WHERE REQUEST_ID = ?
+            FOR UPDATE
+        `;
+
+        db.query(requestQuery, [requestId], (err, requests) => {
+
+            if (err) return fail(500, err.message);
+
+            if (requests.length === 0) {
+                return fail(404, 'Change request not found.');
+            }
+
+            const request = requests[0];
+
+            if (request.STATUS !== 'PENDING') {
+                return fail(400, 'This request has already been reviewed.');
+            }
+
+            // STEP 2: Find the student's current bus allocation
+
+            db.query(
+                `SELECT BUS_ID
+                 FROM TRANSPORT_REGISTRATION
+                 WHERE STUDENT_ID = ?
+                 FOR UPDATE`,
+                [request.STUDENT_ID],
+                (err, registrations) => {
+
+                    if (err) return fail(500, err.message);
+
+                    const currentBusId = registrations.length > 0
+                        ? registrations[0].BUS_ID
+                        : null;
+
+                    // STEP 3: Find a suitable bus for the requested route
+
+                    const busQuery = `
+                        SELECT
+                            B.BUS_ID,
+                            B.BUS_NO,
+                            B.CAPACITY,
+                            COUNT(T.REGISTRATION_ID) AS CURRENT_STUDENTS
+
+                        FROM Bus B
+
+                        INNER JOIN ROUTE R
+                            ON B.ROUTE_ID = R.ROUTE_ID
+
+                        INNER JOIN DRIVER D
+                            ON B.DRIVER_ID = D.DRIVER_ID
+
+                        LEFT JOIN TRANSPORT_REGISTRATION T
+                            ON B.BUS_ID = T.BUS_ID
+
+                        WHERE R.START_POINT = ?
+                          AND R.END_POINT = ?
+
+                        GROUP BY
+                            B.BUS_ID,
+                            B.BUS_NO,
+                            B.CAPACITY
+
+                        HAVING
+                            COUNT(T.REGISTRATION_ID) < B.CAPACITY
+                            OR B.BUS_ID = ?
+
+                        ORDER BY
+                            CASE
+                                WHEN B.BUS_ID = ? THEN 0
+                                ELSE 1
+                            END,
+                            CURRENT_STUDENTS ASC,
+                            B.BUS_ID ASC
+
+                        LIMIT 1
+                    `;
+
+                    db.query(busQuery, [
+                        request.REQUESTED_SOURCE_POINT,
+                        request.REQUESTED_DESTINATION_POINT,
+                        currentBusId,
+                        currentBusId
+
+                    ], (err, buses) => {
+
+                        if (err) return fail(500, err.message);
+
+                        // STEP 4: No suitable bus available
+
+                        if (buses.length === 0) {
+
+                            return fail(
+                                409,
+                                'No suitable bus is available for this route. Check route matching, driver availability and bus capacity.'
+                            );
+
+                        }
+
+                        const selectedBus = buses[0];
+
+                        // STEP 5: Update the student's transportation allocation
+
+                        const updateProfile = () => {
+
+                            db.query(
+                                `UPDATE STUDENT
+                                 SET SOURCE_POINT = ?,
+                                     DESTINATION_POINT = ?
+                                 WHERE STUDENT_ID = ?`,
+                                [
+                                    request.REQUESTED_SOURCE_POINT,
+                                    request.REQUESTED_DESTINATION_POINT,
+                                    request.STUDENT_ID
+                                ],
+                                (err) => {
+
+                                    if (err) return fail(500, err.message);
+
+                                    // STEP 6: Mark the ticket as approved
+
+                                    const finalRemarks = adminRemarks ||
+                                        `Approved. Allocated to bus ${selectedBus.BUS_NO}.`;
+
+                                    db.query(
+                                        `UPDATE TRANSPORT_CHANGE_REQUEST
+                                         SET STATUS = 'APPROVED',
+                                             ADMIN_REMARKS = ?,
+                                             REVIEWED_AT = CURRENT_TIMESTAMP
+                                         WHERE REQUEST_ID = ?
+                                         AND STATUS = 'PENDING'`,
+                                        [finalRemarks, requestId],
+                                        (err, result) => {
+
+                                            if (err) return fail(500, err.message);
+
+                                            if (result.affectedRows === 0) {
+                                                return fail(
+                                                    409,
+                                                    'Request is no longer pending.'
+                                                );
+                                            }
+
+                                            // STEP 7: Commit all changes
+
+                                            db.commit(err => {
+
+                                                if (err) {
+                                                    return db.rollback(() => {
+                                                        res.status(500).json({
+                                                            status: 'error',
+                                                            message: err.message
+                                                        });
+                                                    });
+                                                }
+
+                                                res.json({
+                                                    status: 'success',
+                                                    message: `Request approved. Student allocated to bus ${selectedBus.BUS_NO}.`,
+                                                    busId: selectedBus.BUS_ID,
+                                                    busNo: selectedBus.BUS_NO
+                                                });
+
+                                            });
+
+                                        }
+                                    );
+
+                                }
+                            );
+
+                        };
+
+                        // Update existing allocation or insert new allocation
+
+                        if (registrations.length > 0) {
+
+                            db.query(
+                                `UPDATE TRANSPORT_REGISTRATION
+                                 SET BUS_ID = ?
+                                 WHERE STUDENT_ID = ?`,
+                                [selectedBus.BUS_ID, request.STUDENT_ID],
+                                (err) => {
+
+                                    if (err) return fail(500, err.message);
+
+                                    updateProfile();
+
+                                }
+                            );
+
+                        } else {
+
+                            db.query(
+                                `INSERT INTO TRANSPORT_REGISTRATION
+                                 (STUDENT_ID, BUS_ID)
+                                 VALUES (?, ?)`,
+                                [request.STUDENT_ID, selectedBus.BUS_ID],
+                                (err) => {
+
+                                    if (err) return fail(500, err.message);
+
+                                    updateProfile();
+
+                                }
+                            );
+
+                        }
+
+                    });
+
+                }
+            );
+
+        });
+
+    });
+
+});
+// ================= REJECT STUDENT CHANGE REQUEST =================
+
+app.post('/api/admin/change-requests/:id/reject', (req, res) => {
+
+    const requestId = Number(req.params.id);
+
+    const adminRemarks = String(req.body.adminRemarks || '').trim();
+
+    if (!Number.isInteger(requestId) || requestId <= 0) {
+        return res.status(400).json({
+            status: 'error',
+            message: 'Invalid request ID.'
+        });
+    }
+
+    const query = `
+        UPDATE TRANSPORT_CHANGE_REQUEST
+        SET STATUS = 'REJECTED',
+            ADMIN_REMARKS = ?,
+            REVIEWED_AT = CURRENT_TIMESTAMP
+        WHERE REQUEST_ID = ?
+          AND STATUS = 'PENDING'
+    `;
+
+    db.query(query, [
+        adminRemarks || 'Request rejected by administrator.',
+        requestId
+    ], (err, result) => {
+
+        if (err) {
+            return res.status(500).json({
+                status: 'error',
+                message: err.message
+            });
+        }
+
+        if (result.affectedRows === 0) {
+            return res.status(400).json({
+                status: 'error',
+                message: 'Request not found or already reviewed.'
+            });
+        }
+
+        res.json({
+            status: 'success',
+            message: 'Change request rejected successfully.'
         });
 
     });
